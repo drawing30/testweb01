@@ -759,52 +759,20 @@ document.getElementById('rate').oninput = function() {
   document.getElementById('rateVal').textContent = this.value;
 };
 
-// 1. Keep a global reference to prevent Android garbage collection from cutting off speech mid-sentence
-let currentUtterance = null;
-
 function speak(text, customRate, onEndCallback) {
   if (!window.speechSynthesis) return;
-
-  const cleanedText = cleanForSpeech(text);
-  if (!cleanedText) return;
-
-  // 2. Only cancel if actually speaking, and use a small timeout to avoid the Android Chrome bug
-  if (window.speechSynthesis.speaking || window.speechSynthesis.pending) {
-    window.speechSynthesis.cancel();
-    setTimeout(() => executeSpeak(cleanedText, customRate, onEndCallback), 50);
-  } else {
-    executeSpeak(cleanedText, customRate, onEndCallback);
+  window.speechSynthesis.cancel();
+  const utter = new SpeechSynthesisUtterance(cleanForSpeech(text));
+  utter.lang = 'zh-CN';
+  utter.rate = customRate || parseFloat(document.getElementById('rate').value);
+  const chosenVoice = document.getElementById('voiceSelect').value;
+  if (chosenVoice) {
+    const v = window.speechSynthesis.getVoices().find(x => x.name === chosenVoice);
+    if (v) utter.voice = v;
   }
+  if (onEndCallback) utter.onend = onEndCallback;
+  window.speechSynthesis.speak(utter);
 }
-
-function executeSpeak(text, customRate, onEndCallback) {
-  currentUtterance = new SpeechSynthesisUtterance(text);
-  currentUtterance.lang = 'zh-CN';
-  
-  const rateEl = document.getElementById('rate');
-  currentUtterance.rate = customRate || (rateEl ? parseFloat(rateEl.value) : 1.0);
-
-  const voiceSelect = document.getElementById('voiceSelect');
-  if (voiceSelect && voiceSelect.value) {
-    const v = window.speechSynthesis.getVoices().find(x => x.name === voiceSelect.value);
-    if (v) currentUtterance.voice = v;
-  }
-
-  // 3. Log errors to debug Android-specific issues (like 'not-allowed' or 'language-unavailable')
-  currentUtterance.onerror = (event) => {
-    console.error('SpeechSynthesis error:', event.error);
-  };
-
-  if (onEndCallback) {
-    currentUtterance.onend = () => {
-      currentUtterance = null;
-      onEndCallback();
-    };
-  }
-
-  window.speechSynthesis.speak(currentUtterance);
-}
-
 
 function toggleAutoPlay() {
   const btn = document.getElementById('autoReadBtn');
