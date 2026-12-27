@@ -345,7 +345,7 @@ async function attemptAutoLoadEncrypted() {
   }
 }
 
-function decryptAndLoad(buffer, password) {
+async function decryptAndLoad(buffer, password) {
   if (!window.crypto || !window.crypto.subtle) {
     alert('瀏覽器安全限制：在本地 file:// 路徑無法執行加密解密，請改用「📂 匯入 CSV」或透過網址開啟。');
     return false;
@@ -371,16 +371,16 @@ function decryptAndLoad(buffer, password) {
     localStorage.setItem('pth_saved_key', password);
     document.getElementById('resetKeyBtn').style.display = 'inline-block';
     isEncryptedData = true;
-    document.getElementById('exportBtn').style.display = 'none';
+    //document.getElementById('exportBtn').style.display = 'none';
     loadVocabularyFromCSV(csvText);
-    toggleMenu(false);
+    //toggleMenu(false);
     return true;
   } catch (err) {
     return false;
   }
 }
 
-function submitModalPassword() {
+async function submitModalPassword() {
   const pwd = document.getElementById('modalPwdInput').value.trim();
   if (!pwd || !pendingEncryptedBuffer) return;
   const ok = await decryptAndLoad(pendingEncryptedBuffer, pwd);
