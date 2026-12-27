@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>普通話互動語音教學系統</title>
+<title>普通話字詞</title>
 <style>
   :root {
     --card-min-w: 230px;
@@ -110,6 +110,7 @@
       <span id="progressBadge" style="font-size: 12px; background:#fef9e7; color:#b7950b; padding:2px 8px; border-radius:10px; font-weight:bold;">★生詞: 0 | ✔已掌握: 0</span>
     </div>
     <div style="display:flex; gap:6px; flex-wrap:wrap;">
+      <button id="resetKeyBtn" class="btn-warning" style="display:none;" onclick="resetSavedKey()">🔑 重設密碼</button>
       <button class="btn-dark" onclick="toggleFullScreen()">⛶ 全螢幕</button>
       <button id="menuToggleBtn" onclick="toggleMenu()">🔼 收起選單</button>
     </div>
@@ -121,7 +122,8 @@
       <label class="btn-primary" style="padding:6px 12px; border-radius:6px; cursor:pointer; font-size:13.5px; font-weight:bold;">
         📂 匯入 CSV <input type="file" id="csvFile" accept=".csv" style="display:none;">
       </label>
-      
+      <label class="btn-dark" style="padding:6px 12px; border-radius:6px; cursor:pointer; font-size:13.5px; font-weight:bold;">
+        🔓 匯入 .enc <input type="file" id="encFile" accept=".enc" style="display:none;">
       </label>
 
       <input type="text" id="searchInput" placeholder="搜尋生字、拼音、釋義或編號..." style="flex:1; min-width:170px;">
@@ -190,6 +192,8 @@
       <button class="btn-primary" onclick="openPractice('TONE')">🎵 2.聲調特訓</button>
       <button class="btn-warning" onclick="openPractice('PINYIN')">⌨️ 3.拼音拼寫</button>
       <button class="btn-dark" onclick="openPractice('DICTATION')">✍️ 4.聽寫默書</button>
+      <button id="exportBtn" onclick="exportStarredCSV()">📥 匯出生詞</button>
+      <button onclick="window.print()">🖨️ 列印學習單</button>
     </div>
   </div>
 </div>
@@ -321,11 +325,11 @@ async function attemptAutoLoadEncrypted() {
   }
 
   const savedKey = localStorage.getItem('pth_saved_key');
-  
+  if (savedKey) document.getElementById('resetKeyBtn').style.display = 'inline-block';
 
   try {
     const resp = await fetch('../pthwd1/vocab.mp3', { cache: 'no-store' });
-    if (!resp.ok) throw new Error('No vocab');
+    if (!resp.ok) throw new Error('No vocab.enc');
     pendingEncryptedBuffer = await resp.arrayBuffer();
 
     if (savedKey) {
@@ -1086,6 +1090,24 @@ function updateProgressBadge() {
   if (starOpt) starOpt.textContent = `⭐ 我的生詞本 (${starredSet.size})`;
 }
 
+function exportStarredCSV() {
+  if (isEncryptedData) return;
+  const starredItems = allWords.filter(w => starredSet.has(w.id));
+  if (!starredItems.length) {
+    alert('生詞本目前沒有已標星（★）的詞語！');
+    return;
+  }
+  const rows = [['id', 'tc', 'sc', 'py', 'mean', 'notes', 'cat']];
+  starredItems.forEach(w => {
+    rows.push([w.id, w.tc, w.sc, w.py, w.mean, w.notes, w.cat].map(v => `"${(v || '').replace(/"/g, '""')}"`));
+  });
+  const csvContent = '\uFEFF' + rows.map(r => r.join(',')).join('\n');
+  const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = 'my_putonghua_vocabulary.csv';
+  a.click();
+}
 </script>
 </body>
 </html>
