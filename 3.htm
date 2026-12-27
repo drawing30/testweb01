@@ -162,13 +162,13 @@
         <button onclick="setCardWidth(230)">標準</button>
         <button onclick="setCardWidth(165)">緊湊</button>
         <button onclick="setCardWidth(115)">極密</button>
-        <input type="range" id="widthSlider" min="95" max="320" value="230" style="width:75px;" oninput="setCardWidth(this.value)">
+        <input type="range" id="widthSlider" min="95" max="320" value="95" style="width:75px;" oninput="setCardWidth(this.value)">
       </div>
 
       <select id="pageSizeSelect">
         <option value="30">30 詞/頁</option>
-        <option value="60" selected>60 詞/頁</option>
-        <option value="100">100 詞/頁</option>
+        <option value="60">60 詞/頁</option>
+        <option value="100" selected>100 詞/頁</option>
         <option value="500">500 詞/頁</option>
         <option value="1000">1,000 詞/頁</option>
         <option value="ALL">全部顯示</option>
@@ -371,7 +371,7 @@ async function decryptAndLoad(buffer, password) {
     localStorage.setItem('pth_saved_key', password);
     document.getElementById('resetKeyBtn').style.display = 'inline-block';
     isEncryptedData = true;
-    //document.getElementById('exportBtn').style.display = 'none';
+    document.getElementById('exportBtn').style.display = 'none';
     loadVocabularyFromCSV(csvText);
     toggleMenu(false);
     return true;
