@@ -327,7 +327,7 @@ async function attemptAutoLoadEncrypted() {
 
   try {
     const resp = await fetch('../pthwd1/vocab.mp3', { cache: 'no-store' });
-    if (!resp.ok) throw new Error('No vocab.enc');
+    if (!resp.ok) throw new Error('No vocab');
     pendingEncryptedBuffer = await resp.arrayBuffer();
 
     if (savedKey) {
