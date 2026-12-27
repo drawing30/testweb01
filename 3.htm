@@ -121,8 +121,7 @@
       <label class="btn-primary" style="padding:6px 12px; border-radius:6px; cursor:pointer; font-size:13.5px; font-weight:bold;">
         📂 匯入 CSV <input type="file" id="csvFile" accept=".csv" style="display:none;">
       </label>
-      <label class="btn-dark" style="padding:6px 12px; border-radius:6px; cursor:pointer; font-size:13.5px; font-weight:bold;"  style="display:none;">
-        🔓 匯入 .enc <input type="file" id="encFile" accept=".enc" style="display:none;">
+      
       </label>
 
       <input type="text" id="searchInput" placeholder="搜尋生字、拼音、釋義或編號..." style="flex:1; min-width:170px;">
@@ -191,8 +190,6 @@
       <button class="btn-primary" onclick="openPractice('TONE')">🎵 2.聲調特訓</button>
       <button class="btn-warning" onclick="openPractice('PINYIN')">⌨️ 3.拼音拼寫</button>
       <button class="btn-dark" onclick="openPractice('DICTATION')">✍️ 4.聽寫默書</button>
-      <button >📥 匯出生詞</button>
-      <button >🖨️ 列印學習單</button>
     </div>
   </div>
 </div>
@@ -324,7 +321,7 @@ async function attemptAutoLoadEncrypted() {
   }
 
   const savedKey = localStorage.getItem('pth_saved_key');
-  if (savedKey) document.getElementById('resetKeyBtn').style.display = 'inline-block';
+  
 
   try {
     const resp = await fetch('../pthwd1/vocab.mp3', { cache: 'no-store' });
