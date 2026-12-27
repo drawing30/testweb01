@@ -371,7 +371,7 @@ async function decryptAndLoad(buffer, password) {
     localStorage.setItem('pth_saved_key', password);
     document.getElementById('resetKeyBtn').style.display = 'inline-block';
     isEncryptedData = true;
-    document.getElementById('exportBtn').style.display = 'none';
+    //document.getElementById('exportBtn').style.display = 'none';
     loadVocabularyFromCSV(csvText);
     toggleMenu(false);
     return true;
