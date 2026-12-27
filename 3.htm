@@ -345,7 +345,7 @@ async function attemptAutoLoadEncrypted() {
   }
 }
 
-async function decryptAndLoad(buffer, password) {
+function decryptAndLoad(buffer, password) {
   if (!window.crypto || !window.crypto.subtle) {
     alert('瀏覽器安全限制：在本地 file:// 路徑無法執行加密解密，請改用「📂 匯入 CSV」或透過網址開啟。');
     return false;
@@ -380,7 +380,7 @@ async function decryptAndLoad(buffer, password) {
   }
 }
 
-async function submitModalPassword() {
+function submitModalPassword() {
   const pwd = document.getElementById('modalPwdInput').value.trim();
   if (!pwd || !pendingEncryptedBuffer) return;
   const ok = await decryptAndLoad(pendingEncryptedBuffer, pwd);
