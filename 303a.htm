@@ -741,11 +741,18 @@ function changePage(delta) {
 }
 
 // ================= AUDIO & GUIDED AUTO-READ =================
+let currentUtterance = null;
+let isAutoPlaying = false;
+
 function loadVoices() {
   if (!window.speechSynthesis) return;
   const sel = document.getElementById('voiceSelect');
-  const voices = window.speechSynthesis.getVoices().filter(v => v.lang.includes('zh') || v.lang.includes('CN'));
+  const voices = window.speechSynthesis.getVoices().filter(v => {
+    const lang = v.lang.toLowerCase();
+    return lang.includes('zh') || lang.includes('cn') || lang.includes('cmn');
+  });
   if (!voices.length) return;
+  const currentVal = sel.value;
   sel.innerHTML = '<option value="">預設普通話語音</option>';
   voices.forEach(v => {
     const opt = document.createElement('option');
@@ -753,6 +760,7 @@ function loadVoices() {
     opt.textContent = `${v.name} (${v.lang})`;
     sel.appendChild(opt);
   });
+  if (currentVal) sel.value = currentVal;
 }
 
 document.getElementById('rate').oninput = function() {
@@ -760,23 +768,51 @@ document.getElementById('rate').oninput = function() {
 };
 
 function speak(text, customRate, onEndCallback) {
-  if (!window.speechSynthesis) return;
-  window.speechSynthesis.cancel();
-  const utter = new SpeechSynthesisUtterance(cleanForSpeech(text));
-  utter.lang = 'zh-CN';
-  utter.rate = customRate || parseFloat(document.getElementById('rate').value);
-  const chosenVoice = document.getElementById('voiceSelect').value;
-  if (chosenVoice) {
-    const v = window.speechSynthesis.getVoices().find(x => x.name === chosenVoice);
-    if (v) utter.voice = v;
+  if (!window.speechSynthesis) {
+    alert('此瀏覽器不支援語音朗讀，請使用 Chrome 開啟。');
+    return;
   }
-  if (onEndCallback) utter.onend = onEndCallback;
-  window.speechSynthesis.speak(utter);
+  const cleanText = cleanForSpeech(text);
+  if (!cleanText) {
+    if (onEndCallback) onEndCallback();
+    return;
+  }
+  if (window.speechSynthesis.speaking || window.speechSynthesis.pending) {
+    window.speechSynthesis.cancel();
+  }
+  setTimeout(() => {
+    currentUtterance = new SpeechSynthesisUtterance(cleanText);
+    currentUtterance.lang = 'zh-CN';
+    currentUtterance.rate = customRate || parseFloat(document.getElementById('rate').value);
+
+    const chosenVoice = document.getElementById('voiceSelect').value;
+    const voices = window.speechSynthesis.getVoices();
+    if (chosenVoice) {
+      const v = voices.find(x => x.name === chosenVoice);
+      if (v) currentUtterance.voice = v;
+    } else {
+      const mandarinVoice = voices.find(v =>
+        v.lang === 'zh-CN' || v.lang === 'cmn-Hans-CN' || v.lang.includes('zh-CN')
+      );
+      if (mandarinVoice) currentUtterance.voice = mandarinVoice;
+    }
+
+    currentUtterance.onend = () => {
+      currentUtterance = null;
+      if (onEndCallback) onEndCallback();
+    };
+    currentUtterance.onerror = (e) => {
+      currentUtterance = null;
+      if (onEndCallback && e.error !== 'interrupted') onEndCallback();
+    };
+    window.speechSynthesis.speak(currentUtterance);
+  }, 50);
 }
 
 function toggleAutoPlay() {
   const btn = document.getElementById('autoReadBtn');
-  if (autoPlayTimer) {
+  if (isAutoPlaying) {
+    isAutoPlaying = false;
     clearTimeout(autoPlayTimer);
     autoPlayTimer = null;
     window.speechSynthesis.cancel();
@@ -786,14 +822,20 @@ function toggleAutoPlay() {
   }
   const cards = Array.from(document.querySelectorAll('#cardGrid .card'));
   if (!cards.length) return;
+
+  isAutoPlaying = true;
   autoPlayIdx = 0;
   btn.textContent = '⏹️ 停止帶讀';
 
+  const warmUp = new SpeechSynthesisUtterance('');
+  warmUp.lang = 'zh-CN';
+  window.speechSynthesis.speak(warmUp);
+
   function step() {
-    if (!autoPlayTimer && autoPlayIdx > 0) return;
+    if (!isAutoPlaying) return;
     document.querySelectorAll('.speaking-now').forEach(c => c.classList.remove('speaking-now'));
     if (autoPlayIdx >= cards.length) {
-      autoPlayTimer = null;
+      isAutoPlaying = false;
       btn.textContent = '▶️ 帶讀本頁';
       return;
     }
@@ -802,11 +844,12 @@ function toggleAutoPlay() {
     card.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
     const item = filteredWords[parseInt(card.dataset.idx, 10)];
     autoPlayIdx++;
+
     speak(item ? item.sc : '', null, () => {
-      autoPlayTimer = setTimeout(step, 600);
+      if (isAutoPlaying) autoPlayTimer = setTimeout(step, 500);
     });
   }
-  autoPlayTimer = setTimeout(step, 50);
+  step();
 }
 
 function shuffleWords() {
